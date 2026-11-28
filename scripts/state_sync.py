@@ -37,7 +37,7 @@ SHRINK_MIN_BYTES = 5_000
 SHRINK_RATIO = 0.5
 # file che per natura si svuotano nei giorni senza partite: possono rimpicciolirsi senza che sia un errore
 # engine_eval.json e h_map.json si ricalcolano a ogni analisi (dipendono dalle partite del giorno): non sono storico
-VOLATILE = {"fixtures.json", "h_upcoming.json", "h_injuries.json", "engine_eval.json", "h_map.json"}
+VOLATILE = {"fixtures.json", "h_upcoming.json", "h_injuries.json", "engine_eval.json", "h_map.json", "pin_history.json"}
 
 
 def die(msg):

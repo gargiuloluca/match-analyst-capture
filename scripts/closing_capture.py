@@ -23,7 +23,8 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 FIXTURES_FILE = DATA_DIR / "fixtures.json"
 LOG_FILE = DATA_DIR / "closing_log.jsonl"
 TRACKERS = ["tracker.json", "tracker_xg.json", "tracker_safe.json", "tracker_fund.json",
-            "tracker_master.json", "tracker_safe_goals.json", "tracker_sharp.json", "tracker_h.json", "tracker_apex.json"]
+            "tracker_master.json", "tracker_safe_goals.json", "tracker_sharp.json", "tracker_h.json", "tracker_apex.json",
+            "tracker_outlier.json", "tracker_steam.json"]
 
 ODDSAPI_KEY_RAW = os.environ.get("ODDSAPI_KEY", "").strip()
 API_KEYS = [k.strip() for k in ODDSAPI_KEY_RAW.split(",") if k.strip()]
@@ -159,7 +160,9 @@ def backfill_from_log(trackers, log_idx):
     miss_mk = {}
     for t in trackers.values():
         for b in t["bets"]:
-            if float(b.get("closing_odd") or 0) > 1.0:
+            # chiusura gia vera (registrata dalla cattura): non si tocca. Una chiusura provvisoria scritta alla creazione
+            # della giocata (alcuni motori la riempiono con 1/probabilita) viene invece sostituita da quella vera.
+            if float(b.get("closing_odd") or 0) > 1.0 and str(b.get("closing_src", "")).startswith("pinnacle_capture"):
                 continue
             ent = log_idx.get(b.get("event_id") or b.get("match_id"))
             if not ent:
@@ -176,6 +179,8 @@ def backfill_from_log(trackers, log_idx):
                 b["closing_ts"] = ent.get("ts")
                 try:
                     b["clv_live_pct"] = round((float(b.get("odd", 0)) / fo - 1.0) * 100, 2)
+                    if b.get("status") in ("WON", "LOST", "VOID") and b.get("clv_pct") is not None:
+                        b["clv_pct"] = b["clv_live_pct"]     # giocata gia chiusa con un CLV provvisorio: lo aggiorna con la chiusura vera
                 except Exception:
                     pass
                 filled += 1
