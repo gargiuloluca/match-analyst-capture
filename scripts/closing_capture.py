@@ -24,7 +24,10 @@ FIXTURES_FILE = DATA_DIR / "fixtures.json"
 LOG_FILE = DATA_DIR / "closing_log.jsonl"
 TRACKERS = ["tracker.json", "tracker_xg.json", "tracker_safe.json", "tracker_fund.json",
             "tracker_master.json", "tracker_safe_goals.json", "tracker_sharp.json", "tracker_h.json", "tracker_apex.json",
-            "tracker_outlier.json", "tracker_steam.json"]
+            "tracker_outlier.json", "tracker_steam.json",
+            # aggiunti l'8/12/2026: senza chiusura il Giudice non puo misurare il CLV di questi motori
+            "tracker_value.json", "tracker_bayes.json", "tracker_judge.json",
+            "tracker_zdrop.json", "tracker_zpicks.json"]
 
 ODDSAPI_KEY_RAW = os.environ.get("ODDSAPI_KEY", "").strip()
 API_KEYS = [k.strip() for k in ODDSAPI_KEY_RAW.split(",") if k.strip()]
@@ -211,6 +214,16 @@ def main():
         if WINDOW_MIN <= mins <= WINDOW_MAX:
             todo.setdefault(f.get("sport_key"), []).append(f.get("id"))
     trackers = load_trackers()
+    # partite fuori dal palinsesto delle 10:00 (es. campionati extra di Zcode Drops, scansioni intraday): si prendono
+    # dalle giocate in attesa che hanno sport_key ed event_id
+    for t in trackers.values():
+        for b in t["bets"]:
+            sk, eid = b.get("sport_key"), b.get("event_id") or b.get("match_id")
+            if b.get("status") not in ("PENDING", None) or not sk or not eid or eid in done:
+                continue
+            ko = parse_dt(b.get("date"))
+            if ko and WINDOW_MIN <= (ko - now).total_seconds() / 60.0 <= WINDOW_MAX and eid not in todo.get(sk, []):
+                todo.setdefault(sk, []).append(eid)
     log_idx = load_log_index()
     filled, missing, miss_mk = backfill_from_log(trackers, log_idx)
     print(f"[Capture] Recupero dal registro: {filled} giocate con chiusura aggiunta | senza chiusura: "
