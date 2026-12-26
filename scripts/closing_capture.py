@@ -26,7 +26,7 @@ TRACKERS = ["tracker.json", "tracker_xg.json", "tracker_safe.json", "tracker_fun
             "tracker_master.json", "tracker_safe_goals.json", "tracker_sharp.json", "tracker_h.json", "tracker_apex.json",
             "tracker_outlier.json", "tracker_steam.json",
             # aggiunti l'8/12/2026: senza chiusura il Giudice non puo misurare il CLV di questi motori
-            "tracker_value.json", "tracker_bayes.json", "tracker_judge.json",
+            "tracker_value.json", "tracker_bayes.json", "tracker_judge.json", "tracker_hybrid.json",
             "tracker_zdrop.json", "tracker_zpicks.json"]
 
 ODDSAPI_KEY_RAW = os.environ.get("ODDSAPI_KEY", "").strip()
@@ -110,6 +110,11 @@ def pinnacle_event_probs(ev):
         d = devig_power([prices.get(k, 0.0) for k in grp])
         if d:
             out.update(dict(zip(grp, d)))
+    # sport a 2 esiti (tennis, basket, hockey...): Pinnacle non quota il pareggio, il gruppo e 1/2 (aggiunto il 27/12/2026 per il Cecchino R)
+    if "X" not in prices and prices.get("1") and prices.get("2"):
+        d = devig_power([prices["1"], prices["2"]])
+        if d:
+            out["1"], out["2"] = d
     return out, prices
 
 
